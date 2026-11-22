@@ -11,6 +11,12 @@ level, and last the code level. Scope the changes to the change - and change con
 small additions and features prompt a line-level review, large changes and green field additions
 result in wider ranging review of existing related code sections.
 
+## To what this guide applies
+
+Lower expectations are placed on test files, in general, the test method should clearly state what
+it intends to test, and assertion should be clearly grouped by topic, beyond that, no constaint
+below apply to tests unless they are tagged otherwise.
+
 ## Structure
 
 In general structural changes are proposed then approved by the user, rather than silently
@@ -141,4 +147,94 @@ function_that_takes_a_struct((struct_a_function_takes *){/* struct members */})
 10. (C) Constants `const <type> CONSTANT_NAME = ...`.
 11. (Python) Always use argparse for cli tool arguments
 12. (Python, bash) Always build a sane interface for cli tooling
+13. The format of large tables/arrays should be logical, ones with over 10 elements or which contain
+    more than 3 internal objects, intialised inplace, with a final line cound above 10 should be
+    laid out logically, and if necessary should be surrounded with formatting guards (eg.
+    `# clangformat: off`) and hand modified.
 
+A logical layout may indicate structure to the developer eg. with clang format on, a keyboard layout
+in qmk is:
+
+```c
+const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
+    [0] = LAYOUT_split_3x6_3(XXXXXXX, XXXXXXX, KC_W, KC_F, KC_P, KC_G, KC_J, KC_L, KC_U, KC_Y, XXXXXXX, XXXXXXX, KC_Q, KC_A, KC_R, KC_S, KC_T, KC_D, KC_H, KC_N, KC_E, KC_I, KC_O, KC_QUOTE, XXXXXXX, KC_Z, KC_X, KC_C, KC_V, KC_B, KC_K, KC_M, KC_COMM, KC_DOT, KC_SLSH, XXXXXXX, XXXXXXX, QK_TRI_LAYER_LOWER, QK_USER_0, KC_SPC, QK_TRI_LAYER_UPPER, XXXXXXX),
+    [1] = LAYOUT_split_3x6_3(_______, _______, QK_MOUSE_BUTTON_4, C(KC_F), QK_MOUSE_BUTTON_5, KC_PAGE_UP, KC_PAGE_UP, KC_HOME, KC_END, _______, _______, _______, KC_ESC, QK_USER_1, C(KC_X), C(KC_C), C(KC_V), QK_REP, KC_ENT, KC_LEFT, KC_DOWN, KC_UP, KC_RIGHT, KC_PRINT_SCREEN, _______, C(KC_Z), _______, _______, _______, KC_LGUI, KC_PAGE_DOWN, KC_BSPC, KC_DEL, KC_TAB, QK_MOUSE_BUTTON_2, _______, _______, _______, _______, _______, _______, _______),
+    [2] = LAYOUT_split_3x6_3(_______, _______, KC_AT, KC_HASH, KC_DLR, KC_PERC, _______, KC_GRAVE, KC_CIRC, KC_COLON, _______, _______, KC_EXLM, KC_TILDE, KC_AMPERSAND, KC_PLUS, KC_MINUS, _______, _______, KC_SEMICOLON, KC_EQL, KC_ASTR, KC_UNDERSCORE, _______, _______, _______, _______, KC_BACKSLASH, KC_PIPE, KC_EQL, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______),
+/* ... more layers */
+};
+```
+Wheras a nicer layout for the same thing emphasises the keyboard layout's actual rows and columns:
+```c
+// clang-format off
+const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {[0] = LAYOUT_split_3x6_3(
+                                                                XXXXXXX, XXXXXXX, KC_W, KC_F,    KC_P,   KC_G,      KC_J,   KC_L,   KC_U,    KC_Y,   XXXXXXX, XXXXXXX,
+                                                                KC_Q,    KC_A,    KC_R, KC_S,    KC_T,   KC_D,      KC_H,   KC_N,   KC_E,    KC_I,   KC_O,    KC_QUOTE,
+                                                                XXXXXXX, KC_Z,    KC_X, KC_C,    KC_V,   KC_B,      KC_K,   KC_M,   KC_COMM, KC_DOT, KC_SLSH, XXXXXXX,
+                                                                                        XXXXXXX, QK_TLL, QK_USER_0, KC_SPC, QK_TLU, XXXXXXX),
+/* more layers */
+};
+// clang-format on
+```
+In general for large tables, conveying information on how the table is to be undestood trumps
+automatic formatters.
+
+14. Stringly and permissively typed objects, `dict[str, Any]`, `list[Any]` (or similar), `Any`,
+    `TypedDict`, `NamedTuple`, and `str`s that are implicitly structured should not be part of
+    interfaces (function call/return parameters, class properties or functions), at any level (ie.
+    `dict[str, Any]`, is the same error mode as `list[dict[str, Any]]` or `Foo<dict[str, Any]>`).
+    Passing them loses the context and intent the name infers, create a class or type to describe
+    it. Where it is used in place of stronger polymorphism, implement an interface, base class or
+    generic type in it's place.
+
+    Non-trivial examples:
+    - A URL, or IP address, held as a string.
+
+    ## Exceptions
+    - The string, or string part is genuine prose (list of lines of ), the variable name (or type
+      alias, where variable name states something else, such as intent) should clearly state the
+      source.
+    - When using external interfaces, use the types required or expected and convert them first
+      thing to an internal type, the parameters and the response body of the outermost function of a
+      boundary are presentation; everything it delegates to is not.
+    - values the code never looks inside or relies on the presence of and only carries or shows:
+      error strings and details, message text, raw payloads kept for diagnostics. Judge them as you
+      would a log record — if the value is intended for logs or unstructured dumps, it needs no
+      type. Objects like metadata, options, and attributes are the usual offenders.
+    - a type alias is sufficient when the mapping is keyed by a closed set/enum
+    - UUIDs are structured but with no usable parts, use a type alias.
+
+15. Comments are to be minimised without losing the knowledge the code cannot express: a quirk of an
+    external system, an invariant, or the provenance of a magic value. Anything else is the code
+    restated in a second, unverifiable language.
+
+    - One home per fact. A quirk sits next to the workaround that absorbs it, callers state
+      behaviour, never mechanism.
+    - A comment repeating a signature, a type annotation, or a class name goes.
+    - Never paraphrase a fact you have to repeat. Quote the home, or delete the copy.
+
+    "Minimise" is not actionable on its own, so audit the comment body as a corpus rather than file
+    by file:
+
+    1. Dump every docstring, block quote, and `#` line as one row of (file, line, owning symbol,
+       Families appear that no single file shows: `Parse a X object arriving at the MCP boundary`
+       (x14), `Convert X to the MCP-facing dictionary shape` (x12), `Return the JSON form the tools
+       report` (x5), `Apply the values this specification sets` (x4).
+       text).
+    2. Normalise the first sentence - mask quoted code, articles, and the domain nouns - and group.
+    3. Split each family on one test: is the sentence a function of the code's shape, or knowledge
+       the code does not contain?
+    4. Diff the survivors against each other.
+    5. Give each surviving fact one home, and delete the satellites.
+
+    ## Keep
+    - A tool docstring is API text, not a comment.
+    - A module header carrying an invariant or a "why here".
+    - `#:` docs naming the purpose of a union, constant, or enum block (`#: The shapes a footprint
+      graphic can draw.`).
+    - Gaps in an external API, at the call site that works around them ("kicad-python has no
+      footprint-editor wrapper yet; the Board wrapper provides the shared GetItems
+      implementation").
+    - Provenance of an ID, enum value, or encoding, stated once, at the constant.
+
+    Do not keep: changelogs, dates, authors, `# TODO(name)` journals, commented-out code, section
+    banners, or a comment that restates the line beneath it.
