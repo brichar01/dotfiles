@@ -22,7 +22,8 @@ hl.bind(mainMod .. " + Y", hl.dsp.exec_cmd("hyprpicker -a"))
 
 -- Windows start and stop
 hl.bind(mainMod .. " + E", hl.dsp.exec_cmd("dolphin"))
-hl.bind(mainMod .. " + T", hl.dsp.exec_cmd("kitty"))
+-- TERMINAL is set per machine in ~/.config/uwsm/env.
+hl.bind(mainMod .. " + T", hl.dsp.exec_cmd("${TERMINAL:-kitty}"))
 hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("hyprlock --grace 20"))
 hl.bind(
   mainMod .. "+ SHIFT + F1",

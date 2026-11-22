@@ -1,6 +1,7 @@
 -- Configs
 require("lua.startup")
 require("lua.monitors")
+require("lua.ultrawide")
 require("lua.containers")
 require("lua.input")
 require("lua.keybinds")
