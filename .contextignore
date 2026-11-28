@@ -1,0 +1,18 @@
+# Paths `workspace-context` keeps out of a session's listings for this repository, in `.gitignore` syntax.
+#
+# Everything here is hand-edited configuration worth seeing. What is left out is vendored theme dumps,
+# generated state and editor caches, which are most of the file count and none of the content.
+
+# Vendor theme collections: the kitty-themes submodule, its unpacked copy and the kew theme pack.
+kitty/.config/kitty/kitty-themes/
+kitty/.config/kitty/themes/
+kew/.config/kew/themes/
+
+# Generated files and program state, rewritten when the theme or library changes.
+kitty/.config/kitty/current-theme.conf
+kew/.config/kew/kewstaterc
+kew/.config/kew/library.dat
+
+# Local backups and caches.
+*.bak
+.rumdl_cache/

@@ -27,19 +27,12 @@ hl.monitor({ output = "", mode = "preferred", position = "0x0", scale = 1 })
 hl.monitor({
   output = "desc:Microstep G274QPF-QD CC2H313900280",
   mode = "2560x1440@60",
-  position = "1920x0",
+  position = "3440x0",
   scale = 1,
 })
 
 hl.monitor({
-  output = "desc:ViewSonic Corporation VX2728-FHD",
-  mode = "1920x1080@60",
-  position = "4480x0",
-  scale = 1,
-})
-
-hl.monitor({
-  output = "desc:Microstep MSI MP341CQ 0x01010101",
+  output = "desc:Microstep MSI MP341CQ",
   mode = "3440x1440@100",
   position = "0x0",
   scale = 1,
