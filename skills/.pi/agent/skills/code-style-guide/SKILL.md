@@ -238,3 +238,34 @@ automatic formatters.
 
     Do not keep: changelogs, dates, authors, `# TODO(name)` journals, commented-out code, section
     banners, or a comment that restates the line beneath it.
+
+## Unit Tests
+Write two kinds of tests, integration tests, against real test data, captured as fixtures, and
+retain the code used to capture the fixture. And unit tests are used to self check code, and as a
+signal to identify where a change breaks an unexpected external system (ie. if another piece of code
+relies on the code being written, a unit test should exist that will fail if the relied upon code
+changes in a way that would break the other piece), but they can be re-written whenever a change is
+made to the relevant systems.
+
+Unit tests require no permission to write, but have no authority over code behaviour until committed
+or otherwise endorsed.
+
+Integration tests capture intent, so communicate through them to future code maintainers, and
+comment where they come from, they are generally immutable, and capture behaviour worth protecting.
+This also means you should not write exhaustive integration tests, test the behaviour that you are
+implementing works when it should and doesn't when it clearly shouldn't. The integration tests
+should resemble the prompted features, expanded upon by the following investigation. For example, if
+a prompt asks for something to happen, then an integration test should show it happen, if a prompt
+references existing feature or behaviour of existing systems, these features should be protected by
+integration tests.
+
+Integration tests are eagerly proposed, as long as they fit with the above
+selection criteria, or prompted for by the user, and hold authority about behaviour from the moment
+they pass.
+
+As with comments, when tests are changed, and passing, reread tests as a corpus, and deduplicate
+them, with the rules: keep a single home for all the tests against a subject, don't test incidentals
+(eg. functions that return constants, or `@property` getters, or that a function returns specific
+data even though it never modifies the data).
+
+NEVER write tests against live data, record it first to a fixture.

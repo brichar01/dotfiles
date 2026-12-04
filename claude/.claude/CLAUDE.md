@@ -62,6 +62,8 @@ Use a live doc only when I ask for one.
 # Claude Code generation
 
 ## Gentle reminders
+
+### Command line arguments
 DO NOT USE `sys.argv` always use `ArgumentParser` for python scripts.
 
 DO NOT INCLUDE FILES OR DATES AS CONST STRINGS in any script, always use command line parameters to
@@ -128,3 +130,11 @@ dates, not about every number.
 
 Do not pass the namespace itself, and do not unpack it with `main(**vars(arguments))`: both
 hide the signature and let a renamed argument fail at runtime rather than at the call.
+
+### Failing tools are not an invitaton to work around them
+When provided an external provider, tool, plugin, or library, that does not work as intended or it
+claims or as a prompt described, stop and report the failure mode and if possible suggest a fix.
+
+When I give a permission or directive (eg. "you can use...") and the referenced thing does not exist
+or work as described, that is not an invitation to go looking for a tool that does. Stop and report
+the failure mode.
