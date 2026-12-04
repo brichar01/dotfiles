@@ -138,3 +138,11 @@ claims or as a prompt described, stop and report the failure mode and if possibl
 When I give a permission or directive (eg. "you can use...") and the referenced thing does not exist
 or work as described, that is not an invitation to go looking for a tool that does. Stop and report
 the failure mode.
+
+## Parts
+
+- `benri-projects-parts` is the parts HTTP library served by kicad-partslib. It contains many
+  different electronic parts, and is the first port of call when asked about existing components.
+- Use the partslib MCP to find the appropriate part, and place it from
+  `benri-projects-parts:<part id>` when asked to place components.
+- Do not place parts from the base `benri-projects` library.

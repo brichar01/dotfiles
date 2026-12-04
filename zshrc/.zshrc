@@ -45,7 +45,7 @@ export EDITOR="nvim"
 export DIGIKEY_CLIENT_SECRET="$(secret-tool lookup service digikey client secret)"
 export DIGIKEY_CLIENT_ID="$(secret-tool lookup service digikey client id)" 
 export DIGIKEY_SITE="AU"
-export DIGIKEY_CURRENCY="AU"
+export DIGIKEY_CURRENCY="AUD"
 
 source $HOME/.zsh_aliases
 
