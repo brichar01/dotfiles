@@ -54,6 +54,14 @@ eval "$(starship init zsh)"
 export PATH=$PATH:$HOME/.local/bin
 export PATH=$PATH:$HOME/.local/share/nvim/mason/bin/
 
+# KiCad nightly built by kicad-dev (see workspaces/kicad-mcp/kicad-dev/README.md).
+# First on PATH so a packaged KiCad can never win.  The installed binaries carry
+# the RUNPATHs of their nix dependencies, so `kicad-cli` runs here as it is; the
+# GUI still wants the flake's graphics environment, so launch that with
+# `just base kicad`.
+export KICAD_PREFIX="$HOME/workspaces/kicad-mcp/kicad-install"
+export PATH="$KICAD_PREFIX/bin:$PATH"
+
 source /usr/share/zsh-antidote/antidote.zsh
 antidote load
 

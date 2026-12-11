@@ -2,8 +2,14 @@
 pdf = [
 	{ run = "flatpak run org.mozilla.firefox %s", desc = "Firefox", for = "linux" },
 ]
+image = [
+	{ run = "flatpak run org.gnome.Loupe %s", desc = "Image Viewer", for = "linux" },
+]
 
 [open]
 prepend_rules = [
 	{ mime = "application/pdf", use = "pdf" },
+	{ mime = "image/png", use = "image" },
+	{ mime = "image/jpeg", use = "image" },
+	{ mime = "image/jpg", use = "image" },
 ]
