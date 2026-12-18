@@ -239,7 +239,7 @@ automatic formatters.
     Do not keep: changelogs, dates, authors, `# TODO(name)` journals, commented-out code, section
     banners, or a comment that restates the line beneath it.
 
-## Unit Tests
+16. Audit the unit tests
 Write two kinds of tests, integration tests, against real test data, captured as fixtures, and
 retain the code used to capture the fixture. And unit tests are used to self check code, and as a
 signal to identify where a change breaks an unexpected external system (ie. if another piece of code
@@ -269,3 +269,47 @@ them, with the rules: keep a single home for all the tests against a subject, do
 data even though it never modifies the data).
 
 NEVER write tests against live data, record it first to a fixture.
+
+17. (C) err_e, and error in general, such as FreeRTOS return codes, even though they are encoded as
+BaseType_t are out of band from regular logic (in the same way error handling works in Rust), and
+needs to be handled explicitly wherever it is used in logic.
+```c
+// `alarms_changed` stays set until PBLE takes the event, so a full queue delays the update rather than losing it
+static void svr_service_alarms(void) {
+    svr_state.alarms_changed |= alrm_service();
+    if(!svr_state.alarms_changed) {
+        return;
+    }
+
+    pble_data_t *pble = &svr_state.pble_data;
+    *pble             = (pble_data_t){.type = PBLE_DATA_ACTIVE_ALARMS, .active_alarms = alrm_get_active()};
+
+    svr_state.alarms_changed = pble_push_data(pble) != ERR_OK;
+}
+```
+should become:
+```c
+// `alarms_changed` stays set until PBLE takes the event, so a full queue delays the update rather than losing it
+static err_e svr_service_alarms(void) {
+    svr_state.alarms_changed |= alrm_service();
+    if(!svr_state.alarms_changed) {
+        return ERR_OK;
+    }
+
+    pble_data_t *pble = &svr_state.pble_data;
+    *pble             = (pble_data_t){.type = PBLE_DATA_ACTIVE_ALARMS, .active_alarms = alrm_get_active()};
+
+    err_e err = pble_push_data(pble);
+    if(err == ERR_QUEUE_FULL) {
+        // did not send, retry later
+        svr_state.alarms_changed = true;
+        return ERR_OK;
+    }
+    return err;
+}
+```
+- by making the interaction with `ERR_QUEUE_FULL` explicit, without looking into what
+  `pble_push_data` returns
+- allows room for comment to describe what the code doesn't
+- since consumers handle only the errors they care about, it makes it always safe to add a return
+  code to `pble_push_data` without checking every consumer

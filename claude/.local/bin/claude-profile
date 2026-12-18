@@ -1,0 +1,110 @@
+#!/usr/bin/env python3
+"""Start Claude Code with a profile.
+
+A profile is a TOML file that adds a system prompt, model, effort, permissions,
+built-in tools, plugins and MCP servers to the shared Claude Code setup. Every
+argument after the profile goes to `claude` unchanged, so `cengineer -c` works.
+"""
+
+import argparse
+import json
+import os
+import shlex
+import sys
+import tomllib
+from pathlib import Path
+
+KNOWN_KEYS = {
+    "description",
+    "model",
+    "effort",
+    "permission_mode",
+    "tools",
+    "system_prompt",
+    "append_system_prompt",
+    "plugins",
+    "permissions",
+    "mcp_servers",
+}
+
+
+def expand(value):
+    """Return `value` with `~` and environment variables expanded in every string it holds."""
+    if isinstance(value, str):
+        return os.path.expandvars(os.path.expanduser(value))
+    if isinstance(value, list):
+        return [expand(item) for item in value]
+    if isinstance(value, dict):
+        return {key: expand(item) for key, item in value.items()}
+    return value
+
+
+def build_command(profile, profile_toml):
+    """Return the `claude` argument list for a parsed profile.
+
+    Args:
+        profile: The parsed profile table.
+        profile_toml: Path of the profile, used in error messages.
+
+    Raises:
+        SystemExit: The profile has an unknown key, sets both system prompts, or names a
+            missing plugin directory.
+    """
+    unknown = profile.keys() - KNOWN_KEYS
+    if unknown:
+        sys.exit(f"{profile_toml}: unknown keys {sorted(unknown)}")
+    if "system_prompt" in profile and "append_system_prompt" in profile:
+        sys.exit(f"{profile_toml}: set system_prompt or append_system_prompt, not both")
+
+    command = ["claude"]
+    for key, flag in (
+        ("model", "--model"),
+        ("effort", "--effort"),
+        ("permission_mode", "--permission-mode"),
+        ("system_prompt", "--system-prompt"),
+        ("append_system_prompt", "--append-system-prompt"),
+    ):
+        if key in profile:
+            command += [flag, profile[key]]
+
+    if "tools" in profile:
+        command += ["--tools", ",".join(profile["tools"])]
+
+    for plugin_dir in expand(profile.get("plugins", [])):
+        if not Path(plugin_dir).is_dir():
+            sys.exit(f"{profile_toml}: plugin directory {plugin_dir} does not exist")
+        command += ["--plugin-dir", plugin_dir]
+
+    if "mcp_servers" in profile:
+        mcp_config = {"mcpServers": expand(profile["mcp_servers"])}
+        command += ["--mcp-config", json.dumps(mcp_config)]
+
+    if "permissions" in profile:
+        command += ["--settings", json.dumps({"permissions": profile["permissions"]})]
+
+    return command
+
+
+def parse_args():
+    """Return the parsed command line."""
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--dry-run", action="store_true", help="Print the command, do not run it")
+    parser.add_argument("profile_toml", type=Path, help="Profile to load")
+    parser.add_argument("claude_args", nargs=argparse.REMAINDER, help="Passed to claude")
+    return parser.parse_args()
+
+
+def main(profile_toml, claude_args, dry_run):
+    """Run `claude` with the flags from `profile_toml`, followed by `claude_args`."""
+    with open(profile_toml, "rb") as f:
+        profile = tomllib.load(f)
+    command = build_command(profile, profile_toml) + claude_args
+    if dry_run:
+        print(shlex.join(command))
+        return
+    os.execvp(command[0], command)
+
+
+if __name__ == "__main__":
+    arguments = parse_args()
+    main(arguments.profile_toml, arguments.claude_args, arguments.dry_run)

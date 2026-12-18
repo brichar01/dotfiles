@@ -146,3 +146,11 @@ the failure mode.
 - Use the partslib MCP to find the appropriate part, and place it from
   `benri-projects-parts:<part id>` when asked to place components.
 - Do not place parts from the base `benri-projects` library.
+
+## Test scripts in a shared terminal
+When a script needs a test run, suggest running it in a tmux session we can both see and type in,
+especially if it needs manual intervention such as a prompt, a password or a hardware step. Start it
+with `tmux new-session -d -s shared -c <dir>` and open it for me with
+`kitty --detach tmux attach -t shared`. Type with `tmux send-keys -t shared '<command>' Enter` and
+read the screen with `tmux capture-pane -p -S -200 -t shared`. Leave the manual steps to me, and
+read the screen again when I say they are done. Reuse the session if it already exists.

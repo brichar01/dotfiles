@@ -1,3 +1,6 @@
+-- Built by hypr-plugins/closebuttons/Makefile against the running Hyprland's headers.
+hl.plugin.load(os.getenv("HOME") .. "/.dotfiles/hypr-plugins/closebuttons/closebuttons.so")
+
 -- Configs
 require("lua.startup")
 require("lua.layouts")

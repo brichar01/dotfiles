@@ -51,3 +51,11 @@ function y() {
 alias pi='DEEPSEEK_API_KEY="$(secret-tool lookup service deepseek key api)" pi'
 
 alias gl='glow -n -w 0'
+
+# One alias per Claude Code profile: ~/.claude/profiles/engineer.toml gives `cengineer`.
+() {
+  local profile
+  for profile in ~/.claude/profiles/*.toml(N); do
+    alias "c${profile:t:r}=claude-profile ${profile}"
+  done
+}
