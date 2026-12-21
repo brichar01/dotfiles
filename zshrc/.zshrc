@@ -73,3 +73,6 @@ nvm use --silent stable
 
 
 eval "$(direnv hook zsh)"
+
+# histql
+source /home/benri/src/termhistql/hooks/histql.zsh

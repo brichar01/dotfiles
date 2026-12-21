@@ -32,7 +32,7 @@ hl.bind(
 hl.bind(mainMod .. " + Q", hl.dsp.window.kill())
 
 -- Move and modify window
-hl.bind(mainMod .. " + F", hl.dsp.window.float({ action = "toggle" }))
+hl.bind(mainMod .. " + SHIFT + F", hl.dsp.window.float({ action = "toggle" }))
 hl.bind(mainMod .. " + P", hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle" }))
 hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(), { mouse = true })
 hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
@@ -55,6 +55,9 @@ hl.bind(mainMod .. " + SHIFT + right", hl.dsp.window.move({ workspace = "r+1" })
 -- Move to next/previous visible workspace
 hl.bind(mainMod .. " + CTRL + left", hl.dsp.window.move({ workspace = "e-1" }))
 hl.bind(mainMod .. " + CTRL + right", hl.dsp.window.move({ workspace = "e+1" }))
+
+-- Swap the focused screen's workspace with the screen to its right, wrapping at the end.
+hl.bind(mainMod .. " + F", require("lua.monitors").swap_workspace_right)
 
 -- Mouse version
 hl.bind(mainMod .. " + mouse_down", hl.dsp.focus({ workspace = "e+1" }))
