@@ -1,0 +1,187 @@
+#!/usr/bin/env python3
+"""Word lookup service: check a spelling, or find synonyms and definitions, offline.
+
+With no option, the words are spell checked. Exits 0 when there is a result, 1 when
+there is none, and 2 when a lookup cannot run.
+"""
+
+import argparse
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+DICT_NO_MATCH = 20
+DICT_APPROXIMATE_MATCH = 21
+
+
+def parse_args():
+    """Return the parsed command line."""
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    lookup = parser.add_mutually_exclusive_group()
+    lookup.add_argument("-s", "--synonyms", action="store_true", help="list synonyms")
+    lookup.add_argument(
+        "-d", "--define", action="store_true", help="define with WordNet, through dictd"
+    )
+    parser.add_argument(
+        "-1", "--first", action="store_true", help="print only the first result"
+    )
+    parser.add_argument(
+        "--lang", default="en_AU", help="aspell dictionary (default: %(default)s)"
+    )
+    parser.add_argument(
+        "--thesaurus",
+        type=Path,
+        default=Path.home() / ".local/share/dict/th_en_US_v2.dat",
+        help="MyThes thesaurus file (default: %(default)s)",
+    )
+    parser.add_argument(
+        "words", nargs="+", metavar="word", help="-s and -d read several words as one phrase"
+    )
+    return parser.parse_args()
+
+
+def fail(message):
+    """Print an error and exit with the status for a lookup that cannot run."""
+    print(f"wls: {message}", file=sys.stderr)
+    sys.exit(2)
+
+
+def run(command, stdin=None):
+    """Return the completed process, or exit if the program is not installed."""
+    try:
+        return subprocess.run(command, input=stdin, capture_output=True, text=True)
+    except FileNotFoundError:
+        fail(f"{command[0]} is not installed")
+
+
+# ------------------------------------- Spelling -------------------------------------
+
+
+def misspellings(word, lang):
+    """Return (misspelt part, suggestions) pairs. A hyphenated word can have several."""
+    # A leading ^ stops aspell reading the word as a pipe mode command.
+    result = run(["aspell", "-a", "-l", lang], f"^{word}\n")
+    if result.returncode:
+        fail(result.stderr.strip())
+    found = []
+    for line in result.stdout.splitlines():
+        if line.startswith("&"):
+            head, suggestions = line.split(": ", 1)
+            found.append((head.split()[1], suggestions.split(", ")))
+        elif line.startswith("#"):
+            found.append((line.split()[1], []))
+    return found
+
+
+def spell(words, lang, first):
+    """Print suggestions for each word, or that it is correct. Return whether all have a result."""
+    success = True
+    for word in words:
+        corrected = word
+        errors = misspellings(word, lang)
+        for part, suggestions in errors:
+            if not suggestions:
+                print(f"No suggestions for {part}", file=sys.stderr)
+                success = False
+            elif first:
+                corrected = corrected.replace(part, suggestions[0], 1)
+            else:
+                print(f"{part}: {', '.join(suggestions)}")
+        if first and all(suggestions for _, suggestions in errors):
+            print(corrected)
+        elif not errors:
+            print(f"{word}: correct")
+    return success
+
+
+# ------------------------------------- Synonyms -------------------------------------
+
+
+def thesaurus_senses(phrase, thesaurus):
+    """Return a list of [part of speech, synonym, ...] for each sense of the phrase."""
+    header = f"{phrase.lower()}|"
+    try:
+        with thesaurus.open(encoding="utf-8") as lines:
+            for line in lines:
+                if line.startswith(header):
+                    count = int(line.rsplit("|", 1)[1])
+                    return [next(lines).rstrip("\n").split("|") for _ in range(count)]
+    except OSError as error:
+        fail(f"cannot read the thesaurus: {error}")
+    return []
+
+
+def synonyms(phrase, thesaurus, first):
+    """Print the synonyms for each sense. Return whether there were any."""
+    senses = thesaurus_senses(phrase, thesaurus)
+    if not senses:
+        print(f"No synonyms for {phrase}", file=sys.stderr)
+        return False
+    if first:
+        terms = [term for sense in senses for term in sense[1:] if "(antonym)" not in term]
+        if not terms:
+            print(f"No synonyms for {phrase}", file=sys.stderr)
+            return False
+        print(re.sub(r" \([^)]* term\)$", "", terms[0]))
+        return True
+    for part_of_speech, *terms in senses:
+        print(f"{part_of_speech} {', '.join(terms)}")
+    return True
+
+
+# ------------------------------------ Definitions ------------------------------------
+
+
+def first_sense(entry):
+    """Return the first sense of a WordNet entry on one line, without its synonyms."""
+    sense = []
+    for line in entry.splitlines():
+        starts_sense = re.match(r"\s+(?:[a-z]+ )?\d+: ", line)
+        if starts_sense and sense:
+            break
+        if starts_sense or sense:
+            sense.append(line.strip())
+    return re.sub(r"\s*\[(?:syn|ant): .*", "", " ".join(sense))
+
+
+def define(phrase, first):
+    """Print the WordNet definition. Return whether there was one."""
+    # Without -h, dict falls back to the public dict.org server.
+    result = run(["dict", "-h", "localhost", "-d", "wn", "--", phrase])
+    if result.returncode in (DICT_NO_MATCH, DICT_APPROXIMATE_MATCH):
+        print((result.stdout + result.stderr).strip(), file=sys.stderr)
+        return False
+    if result.returncode:
+        fail(result.stderr.strip())
+    entry = result.stdout.split("[wn]:", 1)[1].strip("\n")
+    print(first_sense(entry) if first else entry)
+    return True
+
+
+def main(words, show_synonyms, show_definition, first, lang, thesaurus):
+    """Run the chosen lookup and return the exit status."""
+    phrase = " ".join(words)
+    if show_synonyms:
+        found = synonyms(phrase, thesaurus, first)
+    elif show_definition:
+        found = define(phrase, first)
+    else:
+        found = spell(words, lang, first)
+    return 0 if found else 1
+
+
+if __name__ == "__main__":
+    arguments = parse_args()
+    sys.exit(
+        main(
+            arguments.words,
+            arguments.synonyms,
+            arguments.define,
+            arguments.first,
+            arguments.lang,
+            arguments.thesaurus,
+        )
+    )
