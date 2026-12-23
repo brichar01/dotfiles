@@ -133,7 +133,7 @@ hide the signature and let a renamed argument fail at runtime rather than at the
 
 ### Failing tools are not an invitaton to work around them
 When provided an external provider, tool, plugin, or library, that does not work as intended or it
-claims or as a prompt described, stop and report the failure mode and if possible suggest a fix.
+claims or as a prompt described, or a token has expired, stop and report the failure mode and if possible suggest a fix.
 
 When I give a permission or directive (eg. "you can use...") and the referenced thing does not exist
 or work as described, that is not an invitation to go looking for a tool that does. Stop and report
