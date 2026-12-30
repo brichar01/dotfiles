@@ -21,7 +21,8 @@ hl.bind(mainMod .. " + S", hl.dsp.exec_cmd('grim -g "$(slurp)" - | swappy -f -')
 hl.bind(mainMod .. " + Y", hl.dsp.exec_cmd("hyprpicker -a"))
 
 -- Windows start and stop
-hl.bind(mainMod .. " + E", hl.dsp.exec_cmd("dolphin"))
+-- FILE_MANAGER is set per machine in ~/.zshrc, which only an interactive zsh reads.
+hl.bind(mainMod .. " + E", hl.dsp.exec_cmd("zsh -ic 'exec ${FILE_MANAGER:-dolphin}'"))
 -- TERMINAL is set per machine in ~/.config/uwsm/env.
 hl.bind(mainMod .. " + T", hl.dsp.exec_cmd("${TERMINAL:-kitty}"))
 hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("hyprlock --grace 20"))

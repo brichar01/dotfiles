@@ -46,6 +46,21 @@ function y() {
 	command rm -f -- "$tmp"
 }
 
+# Git status of the current directory and each repository directly inside it
+function gsa() {
+  local dir
+  for dir in . *(ND/); do
+    if [[ $dir == . ]]; then
+      git rev-parse --is-inside-work-tree &>/dev/null || continue
+    else
+      # Without its own .git, git would report the parent repository again
+      [[ -e $dir/.git ]] || continue
+    fi
+    print -P "%B%F{blue}${${dir:a}:t}%f%b"
+    git -C "$dir" status --short --branch --show-stash
+    print
+  done
+}
 
 
 alias pi='DEEPSEEK_API_KEY="$(secret-tool lookup service deepseek key api)" pi'
