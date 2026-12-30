@@ -63,14 +63,65 @@ function gsa() {
 }
 
 
-alias pi='DEEPSEEK_API_KEY="$(secret-tool lookup service deepseek key api)" pi'
+# pi takes its provider keys from ~/.env, which resolves them from the keyring.
+# Runs in a subshell so the keys never land in the interactive shell.
+pi() (
+  set -a
+  [[ -f "$HOME/.env" ]] && source "$HOME/.env"
+  set +a
+  command pi "$@"
+)
 
 alias gl='glow -n -w 0'
 
-# One alias per Claude Code profile: ~/.claude/profiles/engineer.toml gives `cengineer`.
-() {
-  local profile
-  for profile in ~/.claude/profiles/*.toml(N); do
-    alias "c${profile:t:r}=claude-profile ${profile}"
-  done
+## todo
+# Lines in ~/.local/state/todo.md are `<id> <iso date> <text>`.  A finished
+# line is wrapped in `~~` (markdown strikethrough) and its id is then no longer
+# a leading number, which is also what marks it as finished for the filter below.
+_todo_file() { print -r -- "$HOME/.local/state/todo.md" }
+
+_todo_pending() {
+  local file=$(_todo_file)
+  [[ -f $file ]] || return 0
+  awk '$1 ~ /^[0-9]+$/' "$file"
 }
+
+todo() {
+  local file=$(_todo_file)
+  mkdir -p ${file:h}
+  [[ -f $file ]] || : > $file
+
+  if [[ $1 == --done ]]; then
+    local id=$2
+    if [[ -z $id ]]; then
+      print -u2 'usage: todo --done <id>'
+      return 2
+    fi
+    awk -v id="$id" '
+      $1 == id { print "~~" $0 "~~"; found = 1; next }
+      { print }
+      END { exit !found }
+    ' "$file" > $file.tmp
+    if [[ $? -ne 0 ]]; then
+      rm -f $file.tmp
+      print -u2 "todo: no todo with id $id"
+      return 1
+    fi
+    mv $file.tmp $file
+    return 0
+  fi
+
+  if [[ $# -eq 0 ]]; then
+    _todo_pending
+    return 0
+  fi
+
+  local id=$(awk '$1 ~ /^[0-9]+$/ { if ($1 > m) m = $1 } END { print m + 1 }' "$file")
+  print -r -- "$id $(date -Is) $*" >> $file
+}
+
+# Reprint the outstanding todos (same listing as the shell startup hook).
+todos() { _todo_pending }
+
+# Show what is still open before the first prompt.
+[[ -o interactive ]] && _todo_pending
